@@ -214,3 +214,28 @@ func TestVerklaringLink(t *testing.T) {
 		}
 	}
 }
+
+// De samenvatting van een groep telt ook de oranje punten mee (11-11-2026).
+func TestSamenvattingTeltKanBeter(t *testing.T) {
+	maak := func(st ...Status) *Groep {
+		g := &Groep{ID: "seo"}
+		for _, s := range st {
+			g.Punten = append(g.Punten, Punt{Status: s})
+		}
+		return g
+	}
+	for _, tc := range []struct {
+		g    *Groep
+		wil  string
+		naam string
+	}{
+		{maak(Goed, Goed, Slecht), "Eén ding is niet in orde.", "1 rood"},
+		{maak(Goed, Goed, Goed, Slecht, Matig), "Eén ding is niet in orde, en er kan meer beter.", "1 rood, 1 oranje"},
+		{maak(Goed, Goed, Goed, Slecht, Matig, Matig, Matig, Matig, Matig, Matig, Matig), "Hier valt veel te winnen.", "minder dan de helft in orde"},
+		{maak(Goed, Goed, Goed, Matig), "Grotendeels in orde, het kan nog beter.", "alleen oranje"},
+	} {
+		if got := samenvatting(tc.g); got != tc.wil {
+			t.Errorf("%s: %q, verwacht %q", tc.naam, got, tc.wil)
+		}
+	}
+}

@@ -304,3 +304,32 @@ func TestPoort25Adressen(t *testing.T) {
 		t.Errorf("weigering: %q", p.Uitleg)
 	}
 }
+
+// De sleuteluitwisseling staat bij de mailserver, en telt niet mee in de score.
+func TestStarttlsKwantumveilig(t *testing.T) {
+	for _, tc := range []struct {
+		curve  tls.CurveID
+		gezien string
+		detail string
+		zonder bool
+	}{
+		{tls.X25519MLKEM768, "STARTTLS met TLS 1.3 · kwantumveilig: ja", "sleutel: X25519MLKEM768 (kwantumveilig)", false},
+		{tls.X25519, "STARTTLS met TLS 1.3 · kwantumveilig: nee", "sleutel: X25519", false},
+	} {
+		m := mxMeting{naam: "mx.voorbeeld.nl", versie: tls.VersionTLS13, suite: tls.TLS_AES_128_GCM_SHA256, curve: tc.curve}
+		p := starttlsPunt([]mxMeting{m}, nil, "")
+		if p.Status != Goed || !strings.Contains(p.Gezien, tc.gezien) || (tc.zonder && strings.Contains(p.Gezien, "kwantumveilig")) {
+			t.Errorf("%s: %s, gezien %q", tc.curve, p.Status, p.Gezien)
+		}
+		if !strings.Contains(strings.Join(p.Detail, "\n"), tc.detail) {
+			t.Errorf("%s: detail %q", tc.curve, p.Detail)
+		}
+	}
+}
+
+func TestStarttlsKwantumBijMicrosoft(t *testing.T) {
+	m := mxMeting{naam: "voorbeeld-nl.mail.protection.outlook.com", versie: tls.VersionTLS13, curve: tls.X25519, zwak: "TLS_RSA_WITH_AES_128_GCM_SHA256"}
+	if p := starttlsPunt([]mxMeting{m}, nil, "Microsoft 365"); p.Status != Matig || !strings.HasSuffix(p.Gezien, " · kwantumveilig: nee") {
+		t.Errorf("%s, gezien %q", p.Status, p.Gezien)
+	}
+}

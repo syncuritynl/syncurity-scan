@@ -22,6 +22,7 @@ func (k *keurder) dmarcExtern(ctx context.Context, tags map[string]string) Punt 
 		return punt(id, tech, NVT, titel, "Zonder DMARC-regel zijn er ook geen rapporten.")
 	}
 	var extern []string
+	adressen := 0
 	for _, veld := range []string{"rua", "ruf"} {
 		for _, adres := range strings.Split(tags[veld], ",") {
 			adres = strings.TrimSpace(adres)
@@ -32,6 +33,7 @@ func (k *keurder) dmarcExtern(ctx context.Context, tags map[string]string) Punt 
 			if at < 0 {
 				continue
 			}
+			adressen++
 			d := strings.ToLower(strings.TrimRight(strings.SplitN(adres[at+1:], "!", 2)[0], "."))
 			if d == k.domein || strings.HasSuffix(d, "."+k.domein) || strings.HasSuffix(k.domein, "."+d) {
 				continue
@@ -40,6 +42,10 @@ func (k *keurder) dmarcExtern(ctx context.Context, tags map[string]string) Punt 
 		}
 	}
 	extern = uniek(extern)
+	if adressen == 0 {
+		// Eerder stond hier ook "naar je eigen domein", ook als er geen adres was (11-11-2026).
+		return punt(id, tech, NVT, titel, "Je DMARC-regel vraagt geen rapporten, dus hier valt niets te controleren.")
+	}
 	if len(extern) == 0 {
 		return punt(id, tech, NVT, titel, "Je rapporten gaan naar je eigen domein; daar is geen extra toestemming voor nodig.")
 	}

@@ -188,7 +188,7 @@ var gewicht = map[string]int{
 }
 
 // Groepen waar het om beveiliging gaat. Alleen daar heet een groep met
-// meerdere rode punten "het grootste risico"; elders valt er vooral te winnen.
+// meerdere rode punten "een risico"; elders valt er vooral te winnen.
 var beveiliging = map[string]bool{"verbinding": true, "instellingen": true, "mail": true, "domein": true}
 
 func (u *Uitslag) tel() {
@@ -235,12 +235,18 @@ func (u *Uitslag) tel() {
 // pagina, een browser die echt laadt meet nauwkeuriger.
 const snelheidSchatting = "Dit is een schatting uit de code van je pagina; meet het echt met PageSpeed Insights (https://pagespeed.web.dev/)."
 
+// samenvatting telt ook wat "Kan beter" is: "Eén ding is niet in orde" klopte
+// niet bij 1 rood en 7 oranje punten (11-11-2026). En "het meeste"
+// zei iets over de andere groepen wat deze groep niet weet.
 func samenvatting(g *Groep) string {
 	a, b := g.Telling()
-	slecht := 0
+	slecht, matig := 0, 0
 	for _, p := range g.Punten {
-		if p.Status == Slecht {
+		switch p.Status {
+		case Slecht:
 			slecht++
+		case Matig:
+			matig++
 		}
 	}
 	switch {
@@ -249,11 +255,13 @@ func samenvatting(g *Groep) string {
 	case a == b:
 		return "Helemaal in orde."
 	case slecht >= 2 && beveiliging[g.ID]:
-		return "Hier zit het grootste risico."
-	case slecht >= 2:
-		return "Hier valt het meeste te winnen."
-	case slecht == 1:
+		return "Hier zit een risico."
+	case slecht >= 2 || 2*a < b:
+		return "Hier valt veel te winnen."
+	case slecht == 1 && matig == 0:
 		return "Eén ding is niet in orde."
+	case slecht == 1:
+		return "Eén ding is niet in orde, en er kan meer beter."
 	default:
 		return "Grotendeels in orde, het kan nog beter."
 	}

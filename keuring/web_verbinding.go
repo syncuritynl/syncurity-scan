@@ -59,12 +59,7 @@ func (k *keurder) verbinding(ctx context.Context, w *web) Groep {
 
 func tlsModern(w *web) Punt {
 	gezien := "Beste versie: " + tls.VersionName(w.staat.Version)
-	if w.staat.CurveID != 0 {
-		gezien += " · sleutel: " + w.staat.CurveID.String()
-		if kwantumveilig(w.staat) {
-			gezien += " (kwantumveilig)"
-		}
-	}
+	gezien += sleutelTekst(w.staat.CurveID)
 	if w.staat.Version >= tls.VersionTLS13 {
 		return punt("tls-modern", "TLS 1.3", Goed, "Moderne versleuteling",
 			"Je website biedt TLS 1.3 aan, de nieuwste en snelste versie.").met(gezien)

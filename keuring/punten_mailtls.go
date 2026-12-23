@@ -64,6 +64,7 @@ func starttlsPunt(ms []mxMeting, err error, leverancier string) Punt {
 	}
 	var geen, kapot, zwak, detail []string
 	versies := map[string]bool{}
+	kwantum, metSleutel := 0, 0
 	for _, m := range gemeten {
 		switch {
 		case m.geenTLS:
@@ -76,7 +77,13 @@ func starttlsPunt(ms []mxMeting, err error, leverancier string) Punt {
 			continue
 		}
 		versies[tls.VersionName(m.versie)] = true
-		regel := fmt.Sprintf("%s: %s, %s", m.naam, tls.VersionName(m.versie), tls.CipherSuiteName(m.suite))
+		regel := fmt.Sprintf("%s: %s, %s", m.naam, tls.VersionName(m.versie), tls.CipherSuiteName(m.suite)) + sleutelTekst(m.curve)
+		if m.curve != 0 {
+			metSleutel++
+		}
+		if m.curve == tls.X25519MLKEM768 {
+			kwantum++
+		}
 		if m.oud != "" {
 			zwak = append(zwak, m.naam+" accepteert "+m.oud)
 		}
@@ -90,6 +97,12 @@ func starttlsPunt(ms []mxMeting, err error, leverancier string) Punt {
 		detail = append(detail, regel)
 	}
 	detail = append(detail, zwak...)
+	// Kwantumveilig telt niet mee in de score (bijna niemand biedt het al aan),
+	// maar staat er wel bij: zo zie je het meteen als je mailprovider het aanzet.
+	kw := ""
+	if metSleutel > 0 {
+		kw = " · kwantumveilig: " + map[bool]string{true: "ja", false: "nee"}[kwantum == metSleutel]
+	}
 	switch {
 	case len(geen) > 0:
 		return punt(id, tech, Slecht, "Mail aan jou gaat onversleuteld",
@@ -104,11 +117,12 @@ func starttlsPunt(ms []mxMeting, err error, leverancier string) Punt {
 		if leverancier == "Microsoft 365" || leverancier == "Google Workspace" {
 			uitleg += " Je mail loopt via " + leverancier + ". Dit stelt " + leverancier + " zelf in; je kunt het niet aanpassen. internet.nl noemt dit bij deze diensten het hoogst haalbare."
 		}
-		return punt(id, tech, Matig, "Mail versleuteld, maar ook nog zwak", uitleg).met(kort(strings.Join(zwak, "; "), 200)).metDetail(detail...)
+		return punt(id, tech, Matig, "Mail versleuteld, maar ook nog zwak", uitleg).met(kort(strings.Join(zwak, "; "), 200) + kw).metDetail(detail...)
 	}
+	gezien := fmt.Sprintf("%d %s: STARTTLS met %s", len(gemeten), map[bool]string{true: "mailserver", false: "mailservers"}[len(gemeten) == 1], strings.Join(sleutels(versies), ", ")) + kw
 	return punt(id, tech, Goed, titel,
 		"Je mailserver versleutelt de verbinding met moderne TLS. Mail aan jou gaat versleuteld over het internet.").
-		met(fmt.Sprintf("%d %s: STARTTLS met %s", len(gemeten), map[bool]string{true: "mailserver", false: "mailservers"}[len(gemeten) == 1], strings.Join(sleutels(versies), ", "))).metDetail(detail...)
+		met(gezien).metDetail(detail...)
 }
 
 func mxCert(ms []mxMeting, err error, roots *x509.CertPool) Punt {

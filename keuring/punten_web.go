@@ -815,6 +815,20 @@ func kwantumveilig(staat *tls.ConnectionState) bool {
 	return staat != nil && staat.CurveID == tls.X25519MLKEM768
 }
 
+// sleutelTekst: " · sleutel: X25519MLKEM768 (kwantumveilig)", of leeg als de
+// handdruk geen sleuteluitwisseling meldde. Telt niet mee in de score: bijna
+// geen hoster biedt het al aan, en een ondernemer kan het zelf niet instellen.
+func sleutelTekst(c tls.CurveID) string {
+	if c == 0 {
+		return ""
+	}
+	s := " · sleutel: " + c.String()
+	if c == tls.X25519MLKEM768 {
+		s += " (kwantumveilig)"
+	}
+	return s
+}
+
 // ernstNaarAantal: een enkele fout is "kan beter", een patroon "niet in orde".
 func ernstNaarAantal(fout, totaal int) Status {
 	if fout <= 2 || fout*20 < totaal {

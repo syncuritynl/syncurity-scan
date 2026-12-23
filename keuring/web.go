@@ -253,7 +253,9 @@ func (w *web) haalVindbaarheid(ctx context.Context, k *keurder) {
 	// Compressie: br en gzip aanbieden en alleen naar de kop kijken. In
 	// hetzelfde verzoek doen we ons voor als een andere site (Origin), om te
 	// zien of de server elke site toegang geeft (cors). Geen extra verzoek.
-	if req, err := http.NewRequestWithContext(ctx, http.MethodGet, basis+"/", nil); err == nil {
+	// Op de pagina waar je uitkomt: stuurt / door naar /nl of /en-gb, dan heeft
+	// die doorverwijzing zelf niets om in te pakken (gezien op 11-11-2026).
+	if req, err := http.NewRequestWithContext(ctx, http.MethodGet, eindAdres(w, basis), nil); err == nil {
 		req.Header.Set("Accept-Encoding", "br, gzip")
 		req.Header.Set("Origin", proefOrigin)
 		if r, err := k.eenStap.Do(req); err == nil {
@@ -492,4 +494,13 @@ func leegAls(s, anders string) string {
 		return anders
 	}
 	return s
+}
+
+// eindAdres is het adres van de pagina waar de homepage na doorverwijzingen
+// uitkomt, en anders basis + "/".
+func eindAdres(w *web, basis string) string {
+	if w.pagina != nil && w.pagina.Request != nil && w.pagina.Request.URL != nil {
+		return w.pagina.Request.URL.String()
+	}
+	return basis + "/"
 }

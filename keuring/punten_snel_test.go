@@ -138,3 +138,16 @@ func TestSnelheidNieuw(t *testing.T) {
 		}
 	}
 }
+
+// De compressie meten we op de pagina waar je uitkomt, niet op een
+// doorverwijzing ervoor (bijvoorbeeld / met 307 naar /en-gb).
+func TestEindAdres(t *testing.T) {
+	u, _ := url.Parse("https://voorbeeld.nl/en-gb")
+	w := &web{pagina: &http.Response{Request: &http.Request{URL: u}}}
+	if got := eindAdres(w, "https://voorbeeld.nl"); got != "https://voorbeeld.nl/en-gb" {
+		t.Errorf("eindAdres = %q, verwacht de pagina na de doorverwijzing", got)
+	}
+	if got := eindAdres(&web{}, "https://voorbeeld.nl"); got != "https://voorbeeld.nl/" {
+		t.Errorf("zonder pagina: %q", got)
+	}
+}

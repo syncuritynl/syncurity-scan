@@ -1,6 +1,7 @@
 package keuring
 
 import (
+	"context"
 	"crypto/tls"
 	"crypto/x509"
 	"net/http"
@@ -126,5 +127,18 @@ func TestElkVoorstel(t *testing.T) {
 	nu := time.Date(2026, 10, 30, 12, 0, 0, 0, time.UTC)
 	if v := voorstelSecurityTxt(stand{}, "voorbeeld.nl", "www.voorbeeld.nl", nu); !strings.Contains(v.tekst, "Expires: 2027-10-29T00:00:00Z") || !strings.Contains(v.tekst, "Contact: mailto:security@voorbeeld.nl") {
 		t.Errorf("security.txt: %q", v.tekst)
+	}
+}
+
+// Zonder rua of ruf zegt het punt niet dat de rapporten naar je eigen domein gaan (11-11-2026).
+func TestDmarcExternZonderAdres(t *testing.T) {
+	k := nepKeurder("voorbeeld.nl")
+	p := k.dmarcExtern(context.Background(), map[string]string{"p": "quarantine"})
+	if p.Status != NVT || !strings.Contains(p.Uitleg, "vraagt geen rapporten") {
+		t.Errorf("zonder adres: %s %q", p.Status, p.Uitleg)
+	}
+	p = k.dmarcExtern(context.Background(), map[string]string{"p": "reject", "rua": "mailto:dmarc@voorbeeld.nl"})
+	if p.Status != NVT || !strings.Contains(p.Uitleg, "eigen domein") {
+		t.Errorf("eigen domein: %s %q", p.Status, p.Uitleg)
 	}
 }

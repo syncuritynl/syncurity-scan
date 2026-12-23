@@ -135,6 +135,7 @@ type mxMeting struct {
 	tlsFout error // STARTTLS aangeboden, maar de handdruk mislukte
 	versie  uint16
 	suite   uint16
+	curve   tls.CurveID // sleuteluitwisseling (X25519MLKEM768 is kwantumveilig)
 	keten   []*x509.Certificate
 	oud     string // geaccepteerde versie van vóór TLS 1.2
 	zwak    string // geaccepteerde onveilige of verouderde suite
@@ -277,7 +278,7 @@ func meetMX(ctx context.Context, naam string, adressen []netip.Addr, dial smtpDi
 		m.tlsFout = err
 		return m
 	}
-	m.versie, m.suite, m.keten = s.Version, s.CipherSuite, s.PeerCertificates
+	m.versie, m.suite, m.curve, m.keten = s.Version, s.CipherSuite, s.CurveID, s.PeerCertificates
 	if m.versie < tls.VersionTLS12 {
 		m.oud = tls.VersionName(m.versie)
 	}
